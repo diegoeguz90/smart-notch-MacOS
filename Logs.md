@@ -33,3 +33,8 @@ Registro cronológico de implementación, decisiones técnicas y compilaciones r
 - Creación de `Agents.md`, `Logs.md`, carpeta `Skills/`, carpeta `Artefactos/` y `.gitignore`.
 - Inicialización de repositorio Git y enlace al remoto `https://github.com/diegoeguz90/smart-notch-MacOS.git`.
 - Adición de licencia abierta **MIT** (`LICENSE`).
+
+### 5. Soporte de Drag & Drop desde Navegadores Web
+- **Causa detectada**: `NotchTrackingContainerView` solo aceptaba `.fileURL`, por lo que al arrastrar imágenes desde Safari/Chrome/Arc (que envían `NSFilePromiseReceiver`, datos `.png`/`.tiff` o URLs `http`/`https`) el drop era rechazado.
+- **Solución**: Se amplió `NotchWindowController.swift` para aceptar archivos/carpetas locales, promesas de archivo (`NSFilePromiseReceiver`), datos de imagen directos (`.png`/`.tiff`) y URLs remotas (descarga automática de imágenes web o `.webloc`).
+- **Resultado**: Recompilado, instalado en `/Applications/SmartNotch.app` y relanzado (PID 4006).

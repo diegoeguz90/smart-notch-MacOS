@@ -40,7 +40,9 @@ final class NotchTrackingContainerView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        registerForDraggedTypes([.fileURL])
+        var types: [NSPasteboard.PasteboardType] = [.fileURL, .URL, .png, .tiff]
+        types.append(contentsOf: NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) })
+        registerForDraggedTypes(types)
     }
 
     required init?(coder: NSCoder) {
@@ -74,15 +76,13 @@ final class NotchTrackingContainerView: NSView {
 
     // MARK: - NSDraggingDestination
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        let urls = extractFileURLs(from: sender.draggingPasteboard)
-        guard !urls.isEmpty else { return [] }
+        guard canAcceptDrag(from: sender.draggingPasteboard) else { return [] }
         onDragEntered?()
         return .copy
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        let urls = extractFileURLs(from: sender.draggingPasteboard)
-        return urls.isEmpty ? [] : .copy
+        canAcceptDrag(from: sender.draggingPasteboard) ? .copy : []
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
@@ -90,15 +90,116 @@ final class NotchTrackingContainerView: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let urls = extractFileURLs(from: sender.draggingPasteboard)
-        guard !urls.isEmpty else { return false }
-        onFilesDropped?(urls)
-        return true
+        let pasteboard = sender.draggingPasteboard
+
+        // 1. Archivos o carpetas locales
+        let fileURLs = extractFileURLs(from: pasteboard)
+        if !fileURLs.isEmpty {
+            onFilesDropped?(fileURLs)
+            return true
+        }
+
+        // 2. Promesas de archivo (Safari, Chrome, Fotos, Mail)
+        if let promiseReceivers = pasteboard.readObjects(forClasses: [NSFilePromiseReceiver.self], options: nil) as? [NSFilePromiseReceiver],
+           !promiseReceivers.isEmpty {
+            let dropDir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("SmartNotchPromises", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dropDir, withIntermediateDirectories: true)
+
+            let queue = OperationQueue()
+            for receiver in promiseReceivers {
+                receiver.receivePromisedFiles(atDestination: dropDir, options: [:], operationQueue: queue) { [weak self] url, error in
+                    guard error == nil else { return }
+                    DispatchQueue.main.async {
+                        self?.onFilesDropped?([url])
+                    }
+                }
+            }
+            return true
+        }
+
+        // 3. Datos de imagen directos (arrastre desde navegador)
+        if let imageURL = saveImageDataFromPasteboard(pasteboard) {
+            onFilesDropped?([imageURL])
+            return true
+        }
+
+        // 4. URL remota (imagen web o enlace)
+        if let remoteURL = extractRemoteURL(from: pasteboard) {
+            handleRemoteURLDrop(remoteURL)
+            return true
+        }
+
+        return false
+    }
+
+    private func canAcceptDrag(from pasteboard: NSPasteboard) -> Bool {
+        if !extractFileURLs(from: pasteboard).isEmpty { return true }
+        if pasteboard.canReadObject(forClasses: [NSFilePromiseReceiver.self], options: nil) { return true }
+        if pasteboard.availableType(from: [.png, .tiff]) != nil { return true }
+        if extractRemoteURL(from: pasteboard) != nil { return true }
+        return false
     }
 
     private func extractFileURLs(from pasteboard: NSPasteboard) -> [URL] {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         return pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
+    }
+
+    private func extractRemoteURL(from pasteboard: NSPasteboard) -> URL? {
+        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] ?? []
+        return urls.first(where: { !$0.isFileURL && ($0.scheme == "http" || $0.scheme == "https") })
+    }
+
+    private func saveImageDataFromPasteboard(_ pasteboard: NSPasteboard) -> URL? {
+        guard let image = NSImage(pasteboard: pasteboard),
+              let tiffData = image.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiffData),
+              let pngData = bitmap.representation(using: .png, properties: [:]) else {
+            return nil
+        }
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("SmartNotchDrops", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fileURL = dir.appendingPathComponent("Imagen-\(Int(Date().timeIntervalSince1970)).png")
+        do {
+            try pngData.write(to: fileURL)
+            return fileURL
+        } catch {
+            return nil
+        }
+    }
+
+    private func handleRemoteURLDrop(_ url: URL) {
+        Task {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("SmartNotchDrops", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+            // Intentar descargar si es una imagen/archivo directo; si no, guardar como .webloc
+            if let (data, response) = try? await URLSession.shared.data(from: url),
+               let mime = (response as? HTTPURLResponse)?.mimeType,
+               mime.hasPrefix("image/") {
+                let ext = mime.components(separatedBy: "/").last?.components(separatedBy: ";").first ?? "png"
+                let name = url.lastPathComponent.isEmpty ? "Imagen-\(Int(Date().timeIntervalSince1970)).\(ext)" : url.lastPathComponent
+                let fileURL = dir.appendingPathComponent(name.contains(".") ? name : "\(name).\(ext)")
+                if (try? data.write(to: fileURL)) != nil {
+                    await MainActor.run { [weak self] in
+                        self?.onFilesDropped?([fileURL])
+                    }
+                    return
+                }
+            }
+
+            let hostName = url.host ?? "Enlace"
+            let weblocURL = dir.appendingPathComponent("\(hostName).webloc")
+            let plist: [String: Any] = ["URL": url.absoluteString]
+            if let plistData = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0) {
+                try? plistData.write(to: weblocURL)
+                await MainActor.run { [weak self] in
+                    self?.onFilesDropped?([weblocURL])
+                }
+            }
+        }
     }
 }
 
