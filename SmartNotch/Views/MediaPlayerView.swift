@@ -1,12 +1,18 @@
 import SwiftUI
 
+private final class MediaHoverTracker: ObservableObject {
+    @Published var isHoveringProgress = false
+    @Published var isHoveringVolume = false
+}
+
 struct MediaPlayerView: View {
     @ObservedObject var music: MusicController
+    @StateObject private var hoverTracker = MediaHoverTracker()
 
     var body: some View {
         if music.hasTrack {
             HStack(spacing: 14) {
-                // Carátula del álbum
+                // Carátula del álbum o miniatura web
                 ZStack {
                     if let artwork = music.artwork {
                         Image(nsImage: artwork)
@@ -15,7 +21,7 @@ struct MediaPlayerView: View {
                     } else {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(Color.white.opacity(0.08))
-                        Image(systemName: "music.note")
+                        Image(systemName: music.source == .web ? "play.tv" : "music.note")
                             .font(.system(size: 24))
                             .foregroundStyle(.white.opacity(0.5))
                     }
@@ -30,9 +36,9 @@ struct MediaPlayerView: View {
                 .onTapGesture {
                     music.openActivePlayerApp()
                 }
-                .help("Abrir \(music.source.rawValue)")
+                .help("Abrir \(music.album.isEmpty ? music.source.rawValue : music.album)")
 
-                // Metadatos, progreso y controles
+                // Metadatos, progreso interactivo, controles y volumen
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -56,61 +62,140 @@ struct MediaPlayerView: View {
                     .onTapGesture {
                         music.openActivePlayerApp()
                     }
-                    .help("Abrir \(music.source.rawValue)")
+                    .help("Abrir \(music.album.isEmpty ? music.source.rawValue : music.album)")
 
-                    // Barra de progreso
-                    VStack(spacing: 3) {
-                        GeometryReader { geo in
-                            let ratio = music.duration > 0 ? min(max(music.currentTime / music.duration, 0), 1) : 0
-                            ZStack(alignment: .leading) {
-                                Capsule()
-                                    .fill(Color.white.opacity(0.16))
-                                    .frame(height: 4)
-                                Capsule()
-                                    .fill(Color.white)
-                                    .frame(width: geo.size.width * ratio, height: 4)
+                    // Barra de progreso interactiva (seek)
+                    if music.duration > 0 {
+                        VStack(spacing: 3) {
+                            GeometryReader { geo in
+                                let width = max(geo.size.width, 1)
+                                let ratio = min(max(music.currentTime / music.duration, 0), 1)
+                                let barHeight: CGFloat = (hoverTracker.isHoveringProgress || music.isSeeking) ? 6 : 4
+
+                                ZStack(alignment: .leading) {
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.16))
+                                        .frame(height: barHeight)
+                                    Capsule()
+                                        .fill(Color.white)
+                                        .frame(width: width * ratio, height: barHeight)
+                                }
+                                .frame(maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                                .gesture(
+                                    DragGesture(minimumDistance: 0)
+                                        .onChanged { value in
+                                            guard music.canSeek else { return }
+                                            music.isSeeking = true
+                                            let pct = min(max(value.location.x / width, 0), 1)
+                                            music.currentTime = pct * music.duration
+                                        }
+                                        .onEnded { value in
+                                            guard music.canSeek else { return }
+                                            let pct = min(max(value.location.x / width, 0), 1)
+                                            music.isSeeking = false
+                                            music.seek(to: pct * music.duration)
+                                        }
+                                )
+                            }
+                            .frame(height: 10)
+                            .onHover { hovering in
+                                withAnimation(.easeOut(duration: 0.15)) {
+                                    hoverTracker.isHoveringProgress = hovering
+                                }
+                            }
+
+                            HStack {
+                                Text(formatTime(music.currentTime))
+                                Spacer()
+                                Text(formatTime(music.duration))
+                            }
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.45))
+                        }
+                    } else {
+                        Text("Reproducción en navegador")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.45))
+                    }
+
+                    // Controles + Volumen
+                    HStack(spacing: 12) {
+                        HStack(spacing: 18) {
+                            Button {
+                                music.previousTrack()
+                            } label: {
+                                Image(systemName: "backward.fill")
+                                    .font(.system(size: 14))
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                music.togglePlayPause()
+                            } label: {
+                                Image(systemName: music.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                                    .font(.system(size: 26))
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                music.nextTrack()
+                            } label: {
+                                Image(systemName: "forward.fill")
+                                    .font(.system(size: 14))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .foregroundStyle(.white)
+
+                        Spacer(minLength: 8)
+
+                        // Control compacto de volumen
+                        HStack(spacing: 6) {
+                            Button {
+                                music.toggleMute()
+                            } label: {
+                                Image(systemName: volumeIconName)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.white.opacity(0.75))
+                                    .frame(width: 14)
+                            }
+                            .buttonStyle(.plain)
+                            .help(music.volume <= 0.01 ? "Activar sonido" : "Silenciar")
+
+                            GeometryReader { geo in
+                                let width = max(geo.size.width, 1)
+                                let barHeight: CGFloat = hoverTracker.isHoveringVolume ? 6 : 4
+                                ZStack(alignment: .leading) {
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.16))
+                                        .frame(height: barHeight)
+                                    Capsule()
+                                        .fill(Color.white.opacity(0.85))
+                                        .frame(width: width * min(max(music.volume, 0), 1), height: barHeight)
+                                }
+                                .frame(maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                                .gesture(
+                                    DragGesture(minimumDistance: 0)
+                                        .onChanged { value in
+                                            let pct = min(max(value.location.x / width, 0), 1)
+                                            music.setVolume(pct, forceImmediate: false)
+                                        }
+                                        .onEnded { value in
+                                            let pct = min(max(value.location.x / width, 0), 1)
+                                            music.setVolume(pct, forceImmediate: true)
+                                        }
+                                )
+                            }
+                            .frame(width: 58, height: 12)
+                            .onHover { hovering in
+                                withAnimation(.easeOut(duration: 0.15)) {
+                                    hoverTracker.isHoveringVolume = hovering
+                                }
                             }
                         }
-                        .frame(height: 4)
-
-                        HStack {
-                            Text(formatTime(music.currentTime))
-                            Spacer()
-                            Text(formatTime(music.duration))
-                        }
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.45))
                     }
-
-                    // Controles
-                    HStack(spacing: 22) {
-                        Spacer()
-                        Button {
-                            music.previousTrack()
-                        } label: {
-                            Image(systemName: "backward.fill")
-                                .font(.system(size: 15))
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            music.togglePlayPause()
-                        } label: {
-                            Image(systemName: music.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                                .font(.system(size: 28))
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            music.nextTrack()
-                        } label: {
-                            Image(systemName: "forward.fill")
-                                .font(.system(size: 15))
-                        }
-                        .buttonStyle(.plain)
-                        Spacer()
-                    }
-                    .foregroundStyle(.white)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -122,11 +207,21 @@ struct MediaPlayerView: View {
                 Text("Sin reproducción activa")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white.opacity(0.8))
-                Text("Reproduce algo en Apple Music o Spotify")
+                Text("Reproduce algo en Apple Music, Spotify o tu navegador")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.45))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var volumeIconName: String {
+        if music.volume <= 0.01 {
+            return "speaker.slash.fill"
+        } else if music.volume < 0.5 {
+            return "speaker.wave.1.fill"
+        } else {
+            return "speaker.wave.2.fill"
         }
     }
 

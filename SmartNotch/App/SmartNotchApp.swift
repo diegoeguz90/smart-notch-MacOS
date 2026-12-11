@@ -5,49 +5,51 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let viewModel = NotchViewModel()
     private var windowController: NotchWindowController?
+    private var statusItem: NSStatusItem?
+    private var popover: NSPopover?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Mantener la app como agente de barra de menú (sin ícono en el Dock).
+        // Mantener la app como agente de barra de menú (sin ícono en el Dock ni ventanas vacías).
         NSApp.setActivationPolicy(.accessory)
         windowController = NotchWindowController(viewModel: viewModel)
+        setupStatusItemAndPopover()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         viewModel.shelfManager.clearAll()
     }
-}
 
-@main
-struct SmartNotchApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @Environment(\.openWindow) private var openWindow
+    private func setupStatusItemAndPopover() {
+        let hostingController = NSHostingController(rootView: SettingsView(viewModel: viewModel))
+        hostingController.sizingOptions = [.preferredContentSize]
 
-    var body: some Scene {
-        MenuBarExtra("SmartNotch", systemImage: "inset.filled.tophalf.rectangle") {
-            Button(appDelegate.viewModel.isPinned ? "Desfijar Isla" : "Fijar Isla Abierta") {
-                appDelegate.viewModel.togglePin()
-            }
-            .keyboardShortcut("i", modifiers: [.command, .shift])
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentViewController = hostingController
+        self.popover = popover
 
-            Divider()
-
-            Button("Preferencias...") {
-                NSApp.activate(ignoringOtherApps: true)
-                openWindow(id: "settings")
-            }
-            .keyboardShortcut(",", modifiers: .command)
-
-            Divider()
-
-            Button("Salir de SmartNotch") {
-                NSApplication.shared.terminate(nil)
-            }
-            .keyboardShortcut("q", modifiers: .command)
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = item.button {
+            let image = NSImage(
+                systemSymbolName: "inset.filled.tophalf.rectangle",
+                accessibilityDescription: "SmartNotch"
+            )
+            image?.isTemplate = true
+            button.image = image
+            button.action = #selector(togglePopover(_:))
+            button.target = self
         }
+        self.statusItem = item
+    }
 
-        Window("Preferencias de SmartNotch", id: "settings") {
-            SettingsView(viewModel: appDelegate.viewModel)
+    @objc private func togglePopover(_ sender: AnyObject?) {
+        guard let popover, let button = statusItem?.button else { return }
+        if popover.isShown {
+            popover.performClose(sender)
+        } else {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
         }
-        .windowResizability(.contentSize)
     }
 }

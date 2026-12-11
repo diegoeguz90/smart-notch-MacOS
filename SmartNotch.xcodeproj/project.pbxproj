@@ -22,11 +22,13 @@
 		A10000130000000000000013 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000013 /* SettingsView.swift */; };
 		A10000140000000000000014 /* ShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000014 /* ShelfView.swift */; };
 		A10000150000000000000015 /* TimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000015 /* TimerView.swift */; };
+		A10000160000000000000016 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000160000000000000016 /* main.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		B00000010000000000000001 /* SmartNotch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SmartNotch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000010000000000000001 /* SmartNotchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartNotchApp.swift; sourceTree = "<group>"; };
+		B10000160000000000000016 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		B10000020000000000000002 /* NotchGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchGeometry.swift; sourceTree = "<group>"; };
 		B10000030000000000000003 /* NotchModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchModule.swift; sourceTree = "<group>"; };
 		B10000040000000000000004 /* NotchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchViewModel.swift; sourceTree = "<group>"; };
@@ -81,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000010000000000000001 /* SmartNotchApp.swift */,
+				B10000160000000000000016 /* main.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -182,6 +185,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000010000000000000001 /* SmartNotchApp.swift in Sources */,
+				A10000160000000000000016 /* main.swift in Sources */,
 				A10000020000000000000002 /* NotchGeometry.swift in Sources */,
 				A10000030000000000000003 /* NotchModule.swift in Sources */,
 				A10000040000000000000004 /* NotchViewModel.swift in Sources */,

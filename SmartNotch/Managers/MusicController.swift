@@ -5,11 +5,24 @@ import Foundation
 enum MusicPlayerSource: String, Sendable {
     case appleMusic = "Music"
     case spotify = "Spotify"
+    case web = "Web"
     case none = ""
 }
 
-/// Controlador nativo de música para Apple Music y Spotify usando
-/// `DistributedNotificationCenter` + `NSAppleScript` (compatible con macOS 14+ y 15.4+).
+private struct SupportedBrowser: Sendable {
+    let name: String
+    let bundleID: String
+    let isChromium: Bool
+}
+
+private struct WebMediaSite: Sendable {
+    let name: String
+    let urlPatterns: [String]
+    let titleSuffixes: [String]
+}
+
+/// Controlador nativo de música para Apple Music, Spotify y sitios multimedia en navegadores
+/// usando `DistributedNotificationCenter` + `NSAppleScript` (compatible con macOS 14+ y 15.4+).
 @MainActor
 final class MusicController: ObservableObject {
     @Published var source: MusicPlayerSource = .none
@@ -19,20 +32,57 @@ final class MusicController: ObservableObject {
     @Published var isPlaying: Bool = false
     @Published var duration: TimeInterval = 0
     @Published var currentTime: TimeInterval = 0
+    @Published var volume: Double = 0.75
+    @Published var isSeeking: Bool = false
     @Published var artwork: NSImage? = nil
 
     var hasTrack: Bool {
         !title.isEmpty && source != .none
     }
 
+    var canSeek: Bool {
+        duration > 0 && (source == .appleMusic || source == .spotify || (source == .web && webJSAvailable))
+    }
+
+    private static let supportedBrowsers: [SupportedBrowser] = [
+        SupportedBrowser(name: "Safari", bundleID: "com.apple.Safari", isChromium: false),
+        SupportedBrowser(name: "Google Chrome", bundleID: "com.google.Chrome", isChromium: true),
+        SupportedBrowser(name: "Arc", bundleID: "company.thebrowser.Browser", isChromium: true),
+        SupportedBrowser(name: "Brave Browser", bundleID: "com.brave.Browser", isChromium: true),
+        SupportedBrowser(name: "Microsoft Edge", bundleID: "com.microsoft.edgemac", isChromium: true)
+    ]
+
+    private nonisolated static let supportedSites: [WebMediaSite] = [
+        WebMediaSite(name: "YouTube Music", urlPatterns: ["music.youtube.com"], titleSuffixes: [" - YouTube Music"]),
+        WebMediaSite(name: "YouTube", urlPatterns: ["youtube.com/watch", "youtube.com/shorts", "youtu.be/"], titleSuffixes: [" - YouTube"]),
+        WebMediaSite(name: "Spotify Web", urlPatterns: ["open.spotify.com"], titleSuffixes: [" | Spotify", " - Spotify"]),
+        WebMediaSite(name: "Twitch", urlPatterns: ["twitch.tv/"], titleSuffixes: [" - Twitch"]),
+        WebMediaSite(name: "SoundCloud", urlPatterns: ["soundcloud.com/"], titleSuffixes: [" - SoundCloud", " | SoundCloud"]),
+        WebMediaSite(name: "Netflix", urlPatterns: ["netflix.com/watch"], titleSuffixes: [" | Netflix", " - Netflix"]),
+        WebMediaSite(name: "Prime Video", urlPatterns: ["primevideo.com/", "amazon.com/gp/video"], titleSuffixes: [" - Prime Video", " | Prime Video"]),
+        WebMediaSite(name: "Disney+", urlPatterns: ["disneyplus.com/"], titleSuffixes: [" | Disney+", " - Disney+"]),
+        WebMediaSite(name: "Max", urlPatterns: ["max.com/", "play.max.com/"], titleSuffixes: [" | Max", " - Max"]),
+        WebMediaSite(name: "Vimeo", urlPatterns: ["vimeo.com/"], titleSuffixes: [" on Vimeo", " - Vimeo"]),
+        WebMediaSite(name: "Kick", urlPatterns: ["kick.com/"], titleSuffixes: [" | Kick", " - Kick"]),
+        WebMediaSite(name: "Apple Music Web", urlPatterns: ["music.apple.com/"], titleSuffixes: [" - Apple Music"])
+    ]
+
     private var progressTimer: Timer?
+    private var browserPollTimer: Timer?
     private var lastArtworkKey: String = ""
+    private var lastWebURL: String = ""
+    private var activeBrowser: SupportedBrowser?
+    private var webJSAvailable: Bool = false
+    private var lastVolumeBeforeMute: Double = 0.75
+    private var lastVolumeDispatch: Date = .distantPast
     private var ticksSinceSync: Int = 0
+    private var isPollingBrowsers: Bool = false
     private var observers: [NSObjectProtocol] = []
 
     init() {
         registerDistributedNotifications()
         refreshNowPlaying()
+        startBrowserPolling()
     }
 
     deinit {
@@ -40,6 +90,7 @@ final class MusicController: ObservableObject {
             DistributedNotificationCenter.default().removeObserver(observer)
         }
         progressTimer?.invalidate()
+        browserPollTimer?.invalidate()
     }
 
     // MARK: - Distributed Notifications
@@ -120,10 +171,18 @@ final class MusicController: ObservableObject {
         syncPlayerStateAsync(for: .spotify)
     }
 
-    // MARK: - Controles de Reproducción
+    // MARK: - Controles de Reproducción, Seek y Volumen
     func togglePlayPause() {
         let target = activeOrRunningSource()
         guard target != .none else { return }
+
+        if target == .web {
+            isPlaying.toggle()
+            updateProgressTimerState()
+            controlWebMedia(action: .playPause)
+            return
+        }
+
         isPlaying.toggle()
         updateProgressTimerState()
         runAppleScriptAsync("tell application \"\(target.rawValue)\" to playpause") { [weak self] in
@@ -136,6 +195,12 @@ final class MusicController: ObservableObject {
     func nextTrack() {
         let target = activeOrRunningSource()
         guard target != .none else { return }
+
+        if target == .web {
+            controlWebMedia(action: .next)
+            return
+        }
+
         runAppleScriptAsync("tell application \"\(target.rawValue)\" to next track") { [weak self] in
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 250_000_000)
@@ -147,6 +212,12 @@ final class MusicController: ObservableObject {
     func previousTrack() {
         let target = activeOrRunningSource()
         guard target != .none else { return }
+
+        if target == .web {
+            controlWebMedia(action: .previous)
+            return
+        }
+
         runAppleScriptAsync("tell application \"\(target.rawValue)\" to previous track") { [weak self] in
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 250_000_000)
@@ -155,15 +226,77 @@ final class MusicController: ObservableObject {
         }
     }
 
+    func seek(to seconds: TimeInterval) {
+        let clamped = max(0, min(seconds, duration))
+        currentTime = clamped
+
+        switch source {
+        case .spotify:
+            let pos = String(format: "%.2f", clamped)
+            runAppleScriptAsync("tell application \"Spotify\" to set player position to \(pos)")
+        case .appleMusic:
+            let pos = String(format: "%.2f", clamped)
+            runAppleScriptAsync("tell application \"Music\" to set player position to \(pos)")
+        case .web:
+            guard webJSAvailable else { return }
+            let pos = String(format: "%.2f", clamped)
+            let js = "(function(){var v=document.querySelector('video,audio');if(v){v.currentTime=\(pos);return 'OK';}return 'NO';})()"
+            runWebJavaScript(js)
+        case .none:
+            break
+        }
+    }
+
+    func setVolume(_ newVolume: Double, forceImmediate: Bool = false) {
+        let clamped = max(0, min(newVolume, 1))
+        volume = clamped
+        if clamped > 0.01 {
+            lastVolumeBeforeMute = clamped
+        }
+
+        let now = Date()
+        guard forceImmediate || now.timeIntervalSince(lastVolumeDispatch) >= 0.08 else { return }
+        lastVolumeDispatch = now
+
+        let percent = Int((clamped * 100).rounded())
+        switch source {
+        case .spotify:
+            runAppleScriptAsync("tell application \"Spotify\" to set sound volume to \(percent)")
+        case .appleMusic:
+            runAppleScriptAsync("tell application \"Music\" to set sound volume to \(percent)")
+        case .web:
+            if webJSAvailable {
+                let volStr = String(format: "%.2f", clamped)
+                let js = "(function(){var v=document.querySelector('video,audio');if(v){v.volume=\(volStr);v.muted=(\(volStr)==0);return 'OK';}return 'NO';})()"
+                runWebJavaScript(js)
+            } else {
+                runAppleScriptAsync("set volume output volume \(percent)")
+            }
+        case .none:
+            runAppleScriptAsync("set volume output volume \(percent)")
+        }
+    }
+
+    func toggleMute() {
+        if volume > 0.01 {
+            lastVolumeBeforeMute = volume
+            setVolume(0, forceImmediate: true)
+        } else {
+            setVolume(max(lastVolumeBeforeMute, 0.35), forceImmediate: true)
+        }
+    }
+
     func refreshNowPlaying() {
         if isAppRunning(bundleID: "com.spotify.client") {
             syncPlayerStateAsync(for: .spotify)
         } else if isAppRunning(bundleID: "com.apple.Music") {
             syncPlayerStateAsync(for: .appleMusic)
+        } else {
+            syncWebMediaFromBrowsersAsync()
         }
     }
 
-    /// Trae al frente (y desminimiza si aplica) la app de música actualmente activa.
+    /// Trae al frente (y desminimiza si aplica) la app de música o navegador actualmente activo.
     func openActivePlayerApp() {
         let target = activeOrRunningSource()
         let bundleID: String
@@ -172,6 +305,8 @@ final class MusicController: ObservableObject {
             bundleID = "com.spotify.client"
         case .appleMusic:
             bundleID = "com.apple.Music"
+        case .web:
+            bundleID = activeBrowser?.bundleID ?? "com.apple.Safari"
         case .none:
             return
         }
@@ -211,7 +346,8 @@ final class MusicController: ObservableObject {
                     set tPos to player position
                     set tState to (player state as string)
                     set tArt to artwork url of current track
-                    return tState & "||" & tName & "||" & tArtist & "||" & tAlbum & "||" & tDur & "||" & tPos & "||" & tArt
+                    set tVol to sound volume
+                    return tState & "||" & tName & "||" & tArtist & "||" & tAlbum & "||" & tDur & "||" & tPos & "||" & tArt & "||" & tVol
                 end tell
             end if
             """
@@ -232,7 +368,8 @@ final class MusicController: ObservableObject {
                     set tDur to duration of current track
                     set tPos to player position
                     set tState to (player state as string)
-                    return tState & "||" & tName & "||" & tArtist & "||" & tAlbum & "||" & tDur & "||" & tPos
+                    set tVol to sound volume
+                    return tState & "||" & tName & "||" & tArtist & "||" & tAlbum & "||" & tDur & "||" & tPos & "||" & tVol
                 end tell
             end if
             """
@@ -242,6 +379,9 @@ final class MusicController: ObservableObject {
                     self?.fetchAppleMusicArtworkIfNeeded()
                 }
             }
+
+        case .web:
+            syncWebMediaFromBrowsersAsync()
 
         case .none:
             break
@@ -267,14 +407,401 @@ final class MusicController: ObservableObject {
         self.artist = parts[2]
         self.album = parts[3]
         self.duration = Double(parts[4].replacingOccurrences(of: ",", with: ".")) ?? self.duration
-        self.currentTime = Double(parts[5].replacingOccurrences(of: ",", with: ".")) ?? self.currentTime
+        if !self.isSeeking {
+            self.currentTime = Double(parts[5].replacingOccurrences(of: ",", with: ".")) ?? self.currentTime
+        }
 
-        if parts.count >= 7, source == .spotify {
-            let artURLString = parts[6]
-            fetchSpotifyArtworkIfNeeded(urlString: artURLString)
+        if source == .spotify {
+            if parts.count >= 7 {
+                fetchSpotifyArtworkIfNeeded(urlString: parts[6])
+            }
+            if parts.count >= 8, let vol = Double(parts[7].replacingOccurrences(of: ",", with: ".")) {
+                self.volume = max(0, min(vol / 100.0, 1))
+            }
+        } else if source == .appleMusic {
+            if parts.count >= 7, let vol = Double(parts[6].replacingOccurrences(of: ",", with: ".")) {
+                self.volume = max(0, min(vol / 100.0, 1))
+            }
         }
 
         updateProgressTimerState()
+    }
+
+    // MARK: - Detección y Control de Sitios Multimedia en Navegadores
+    private func startBrowserPolling() {
+        browserPollTimer = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let nativePlaying = (self.source == .appleMusic || self.source == .spotify) && self.isPlaying
+                if !nativePlaying {
+                    self.syncWebMediaFromBrowsersAsync()
+                }
+            }
+        }
+    }
+
+    private func syncWebMediaFromBrowsersAsync() {
+        guard !isPollingBrowsers else { return }
+        let runningBrowsers = Self.supportedBrowsers.filter { isAppRunning(bundleID: $0.bundleID) }
+        guard !runningBrowsers.isEmpty else {
+            clearWebMediaIfNeeded()
+            return
+        }
+
+        isPollingBrowsers = true
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var foundResult: (browser: SupportedBrowser, title: String, url: String, jsInfo: String, sysVol: Double?)?
+
+            for browser in runningBrowsers {
+                let scriptSource = Self.browserInspectScript(for: browser)
+                var error: NSDictionary?
+                if let script = NSAppleScript(source: scriptSource),
+                   let output = script.executeAndReturnError(&error).stringValue,
+                   !output.isEmpty,
+                   error == nil {
+                    let parts = output.components(separatedBy: "||")
+                    if parts.count >= 2, !parts[1].isEmpty {
+                        let jsInfo = parts.count >= 3 ? parts[2] : ""
+                        let sysVol: Double? = parts.count >= 4 ? Double(parts[3].replacingOccurrences(of: ",", with: ".")) : nil
+                        foundResult = (browser, parts[0], parts[1], jsInfo, sysVol)
+                        break
+                    }
+                }
+            }
+
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isPollingBrowsers = false
+                if let found = foundResult {
+                    self.applyWebMediaResult(
+                        browser: found.browser,
+                        rawTitle: found.title,
+                        urlString: found.url,
+                        jsInfo: found.jsInfo,
+                        systemVolume: found.sysVol
+                    )
+                } else {
+                    self.clearWebMediaIfNeeded()
+                }
+            }
+        }
+    }
+
+    private nonisolated static func urlMatchCondition() -> String {
+        let allPatterns = supportedSites.flatMap(\.urlPatterns)
+        return allPatterns.map { "u contains \"\($0)\"" }.joined(separator: " or ")
+    }
+
+    private nonisolated static func browserInspectScript(for browser: SupportedBrowser) -> String {
+        let condition = urlMatchCondition()
+        let jsSnippet = "(function(){var v=document.querySelector('video,audio');var m=document.querySelector('meta[property=og:image]');var art=m?m.content:'';if(!v)return '';return (v.paused?'paused':'playing')+'|'+(isFinite(v.duration)?v.duration:0)+'|'+(isFinite(v.currentTime)?v.currentTime:0)+'|'+(v.muted?0:v.volume)+'|'+art;})()"
+
+        if browser.isChromium {
+            return """
+            tell application "\(browser.name)"
+                if (count of windows) = 0 then return ""
+                set targetTab to missing value
+                try
+                    set t to active tab of front window
+                    set u to URL of t
+                    if \(condition) then
+                        set targetTab to t
+                    end if
+                end try
+                if targetTab is missing value then
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            set u to URL of t
+                            if \(condition) then
+                                set targetTab to t
+                                exit repeat
+                            end if
+                        end repeat
+                        if targetTab is not missing value then exit repeat
+                    end repeat
+                end if
+                if targetTab is missing value then return ""
+                set tName to title of targetTab
+                set tURL to URL of targetTab
+                set jsInfo to ""
+                try
+                    set jsInfo to execute targetTab javascript "\(jsSnippet)"
+                end try
+                set sysVol to output volume of (get volume settings)
+                return tName & "||" & tURL & "||" & jsInfo & "||" & sysVol
+            end tell
+            """
+        } else {
+            return """
+            tell application "\(browser.name)"
+                if (count of windows) = 0 then return ""
+                set targetTab to missing value
+                try
+                    set t to current tab of front window
+                    set u to URL of t
+                    if \(condition) then
+                        set targetTab to t
+                    end if
+                end try
+                if targetTab is missing value then
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            set u to URL of t
+                            if \(condition) then
+                                set targetTab to t
+                                exit repeat
+                            end if
+                        end repeat
+                        if targetTab is not missing value then exit repeat
+                    end repeat
+                end if
+                if targetTab is missing value then return ""
+                set tName to name of targetTab
+                set tURL to URL of targetTab
+                set jsInfo to ""
+                try
+                    set jsInfo to do JavaScript "\(jsSnippet)" in targetTab
+                end try
+                set sysVol to output volume of (get volume settings)
+                return tName & "||" & tURL & "||" & jsInfo & "||" & sysVol
+            end tell
+            """
+        }
+    }
+
+    private func applyWebMediaResult(
+        browser: SupportedBrowser,
+        rawTitle: String,
+        urlString: String,
+        jsInfo: String,
+        systemVolume: Double?
+    ) {
+        if (source == .appleMusic || source == .spotify) && isPlaying { return }
+
+        let site = Self.supportedSites.first { site in
+            site.urlPatterns.contains { urlString.contains($0) }
+        }
+        let siteName = site?.name ?? "Web"
+        let cleanedTitle = cleanWebTitle(rawTitle, site: site)
+        guard !cleanedTitle.isEmpty else { return }
+
+        let isNewMedia = (urlString != lastWebURL) || (source != .web)
+        source = .web
+        activeBrowser = browser
+        title = cleanedTitle
+        artist = "\(siteName) • \(browser.name)"
+        album = browser.name
+
+        var ogImageURL: String = ""
+        if !jsInfo.isEmpty {
+            let jsParts = jsInfo.components(separatedBy: "|")
+            if jsParts.count >= 4 {
+                webJSAvailable = true
+                isPlaying = (jsParts[0] == "playing")
+                duration = Double(jsParts[1].replacingOccurrences(of: ",", with: ".")) ?? 0
+                if !isSeeking {
+                    currentTime = Double(jsParts[2].replacingOccurrences(of: ",", with: ".")) ?? 0
+                }
+                if let vol = Double(jsParts[3].replacingOccurrences(of: ",", with: ".")) {
+                    volume = max(0, min(vol, 1))
+                }
+                if jsParts.count >= 5 {
+                    ogImageURL = jsParts[4]
+                }
+            }
+        } else {
+            webJSAvailable = false
+            if isNewMedia {
+                isPlaying = true
+                duration = 0
+                currentTime = 0
+            }
+            if let systemVolume {
+                volume = max(0, min(systemVolume / 100.0, 1))
+            }
+        }
+
+        lastWebURL = urlString
+
+        if let videoID = extractYouTubeVideoID(from: urlString) {
+            fetchWebThumbnailIfNeeded(
+                key: "yt:\(videoID)",
+                urlString: "https://i.ytimg.com/vi/\(videoID)/hqdefault.jpg"
+            )
+        } else if !ogImageURL.isEmpty {
+            fetchWebThumbnailIfNeeded(key: "web:\(ogImageURL)", urlString: ogImageURL)
+        } else if isNewMedia {
+            artwork = nil
+            lastArtworkKey = ""
+        }
+
+        updateProgressTimerState()
+    }
+
+    private func clearWebMediaIfNeeded() {
+        guard source == .web else { return }
+        source = .none
+        title = ""
+        artist = ""
+        album = ""
+        isPlaying = false
+        duration = 0
+        currentTime = 0
+        artwork = nil
+        lastArtworkKey = ""
+        lastWebURL = ""
+        activeBrowser = nil
+        webJSAvailable = false
+        stopProgressTimer()
+    }
+
+    private func cleanWebTitle(_ raw: String, site: WebMediaSite?) -> String {
+        var result = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let suffixes = site?.titleSuffixes {
+            for suffix in suffixes where result.hasSuffix(suffix) {
+                result = String(result.dropLast(suffix.count))
+                break
+            }
+        }
+        if result.hasPrefix("▶ ") {
+            result = String(result.dropFirst(2))
+        }
+        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func extractYouTubeVideoID(from urlString: String) -> String? {
+        guard urlString.contains("youtube.com") || urlString.contains("youtu.be"),
+              let url = URL(string: urlString) else { return nil }
+        if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           let v = components.queryItems?.first(where: { $0.name == "v" })?.value,
+           !v.isEmpty {
+            return v
+        }
+        let pathParts = url.pathComponents.filter { $0 != "/" }
+        if url.host?.contains("youtu.be") == true, let first = pathParts.first {
+            return first
+        }
+        if let idx = pathParts.firstIndex(where: { $0 == "shorts" || $0 == "live" }),
+           pathParts.indices.contains(idx + 1) {
+            return pathParts[idx + 1]
+        }
+        return nil
+    }
+
+    private enum WebControlAction {
+        case playPause
+        case next
+        case previous
+    }
+
+    private func controlWebMedia(action: WebControlAction) {
+        let jsCommand: String
+        let mediaKey: Int32
+        switch action {
+        case .playPause:
+            jsCommand = "(function(){var v=document.querySelector('video,audio');if(!v)return 'NO';if(v.paused){v.play();}else{v.pause();}return 'OK';})()"
+            mediaKey = 16 // NX_KEYTYPE_PLAY
+        case .next:
+            jsCommand = "(function(){var b=document.querySelector('.ytp-next-button,[data-testid=control-button-skip-forward]');if(b){b.click();return 'OK';}return 'NO';})()"
+            mediaKey = 17 // NX_KEYTYPE_NEXT
+        case .previous:
+            jsCommand = "(function(){var v=document.querySelector('video,audio');if(v&&v.currentTime>3){v.currentTime=0;return 'OK';}var b=document.querySelector('.ytp-prev-button,[data-testid=control-button-skip-back]');if(b){b.click();return 'OK';}history.back();return 'OK';})()"
+            mediaKey = 18 // NX_KEYTYPE_PREVIOUS
+        }
+
+        runWebJavaScript(jsCommand) { [weak self] ok in
+            if ok {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    self?.syncWebMediaFromBrowsersAsync()
+                }
+            } else {
+                self?.sendSystemMediaKey(mediaKey)
+                if action != .playPause {
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 450_000_000)
+                        self?.syncWebMediaFromBrowsersAsync()
+                    }
+                }
+            }
+        }
+    }
+
+    private func runWebJavaScript(_ jsCommand: String, completion: (@Sendable (Bool) -> Void)? = nil) {
+        let browser = activeBrowser ?? Self.supportedBrowsers.first { isAppRunning(bundleID: $0.bundleID) }
+        guard let browser else {
+            completion?(false)
+            return
+        }
+
+        let condition = Self.urlMatchCondition()
+        let scriptSource: String
+        if browser.isChromium {
+            scriptSource = """
+            tell application "\(browser.name)"
+                repeat with w in windows
+                    repeat with t in tabs of w
+                        set u to URL of t
+                        if \(condition) then
+                            return execute t javascript "\(jsCommand)"
+                        end if
+                    end repeat
+                end repeat
+            end tell
+            """
+        } else {
+            scriptSource = """
+            tell application "\(browser.name)"
+                repeat with w in windows
+                    repeat with t in tabs of w
+                        set u to URL of t
+                        if \(condition) then
+                            return do JavaScript "\(jsCommand)" in t
+                        end if
+                    end repeat
+                end repeat
+            end tell
+            """
+        }
+
+        evaluateScript(scriptSource) { result in
+            completion?(result == "OK")
+        }
+    }
+
+    private nonisolated func sendSystemMediaKey(_ key: Int32) {
+        func postKeyEvent(down: Bool) {
+            let flags = NSEvent.ModifierFlags(rawValue: down ? 0xa00 : 0xb00)
+            let data1 = Int((key << 16) | (down ? 0xa00 : 0xb00))
+            let event = NSEvent.otherEvent(
+                with: .systemDefined,
+                location: .zero,
+                modifierFlags: flags,
+                timestamp: 0,
+                windowNumber: 0,
+                context: nil,
+                subtype: 8,
+                data1: data1,
+                data2: -1
+            )
+            event?.cgEvent?.post(tap: .cghidEventTap)
+        }
+        postKeyEvent(down: true)
+        postKeyEvent(down: false)
+    }
+
+    private func fetchWebThumbnailIfNeeded(key: String, urlString: String) {
+        guard key != lastArtworkKey, let url = URL(string: urlString) else { return }
+        lastArtworkKey = key
+
+        Task.detached(priority: .utility) {
+            guard let (data, _) = try? await URLSession.shared.data(from: url),
+                  let image = NSImage(data: data) else { return }
+            await MainActor.run { [weak self] in
+                guard self?.lastArtworkKey == key else { return }
+                self?.artwork = image
+            }
+        }
     }
 
     private func fetchSpotifyArtworkIfNeeded(urlString: String) {
@@ -323,7 +850,7 @@ final class MusicController: ObservableObject {
                 progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
                     Task { @MainActor in
                         guard let self, self.isPlaying else { return }
-                        if self.duration > 0 {
+                        if self.duration > 0 && !self.isSeeking {
                             self.currentTime = min(self.currentTime + 1.0, self.duration)
                         }
                         self.ticksSinceSync += 1

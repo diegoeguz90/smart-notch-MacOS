@@ -38,3 +38,18 @@ Registro cronológico de implementación, decisiones técnicas y compilaciones r
 - **Causa detectada**: `NotchTrackingContainerView` solo aceptaba `.fileURL`, por lo que al arrastrar imágenes desde Safari/Chrome/Arc (que envían `NSFilePromiseReceiver`, datos `.png`/`.tiff` o URLs `http`/`https`) el drop era rechazado.
 - **Solución**: Se amplió `NotchWindowController.swift` para aceptar archivos/carpetas locales, promesas de archivo (`NSFilePromiseReceiver`), datos de imagen directos (`.png`/`.tiff`) y URLs remotas (descarga automática de imágenes web o `.webloc`).
 - **Resultado**: Recompilado, instalado en `/Applications/SmartNotch.app` y relanzado (PID 4006).
+
+### 6. Migración de Barra de Menú a `NSPopover` AppKit Puro
+- **Causa**: El uso de `@main struct SmartNotchApp: App` con `MenuBarExtra` y `Window` en SwiftPM puede provocar ventanas vacías centradas o desplazamientos verticales al cambiar el contenido.
+- **Solución**: Se reemplazó por `SmartNotch/App/main.swift` + `AppDelegate` con `NSStatusItem` y `NSPopover` (`.transient`) respaldado por `NSHostingController` con `sizingOptions = [.preferredContentSize]`, integrando las preferencias directamente en `SettingsView.swift` con estilo compacto de popover nativo, manteniendo intacta la UI y geometría original del notch.
+- **Resultado**: `./build_app.sh` y `codesign --verify --deep --strict` exitosos; actualizado en `/Applications/SmartNotch.app` y relanzado.
+
+### 7. Soporte de YouTube y Navegadores en `MusicController`
+- **Causa**: `MusicController.swift` solo escuchaba Apple Music y Spotify.
+- **Solución**: Se añadió detección periódica (2.5 s, en segundo plano vía `NSAppleScript` sin usar APIs privadas de `MediaRemote`) para pestañas de YouTube / YouTube Music en Safari, Google Chrome, Arc, Brave Browser y Microsoft Edge, descarga automática de miniatura (`i.ytimg.com`) y controles (`play/pause`, siguiente, anterior) por JavaScript si está habilitado o por teclas multimedia del sistema (`CGEvent`) como fallback.
+- **Resultado**: Recompilado, verificado con `codesign`, instalado en `/Applications/SmartNotch.app` y relanzado.
+
+### 8. Barra de Progreso Interactiva, Control de Volumen y Soporte Multi-Sitio
+- **Soporte multi-sitio**: Se amplió `MusicController.swift` a `.web` con detección unificada para YouTube, YouTube Music, Spotify Web, Twitch, SoundCloud, Netflix, Prime Video, Disney+, Max, Vimeo, Kick y Apple Music Web en Safari, Chrome, Arc, Brave y Edge, incluyendo extracción de miniaturas (`i.ytimg.com` / `og:image`).
+- **Progreso (seek) y Volumen**: Se añadieron `seek(to:)`, `setVolume(_:forceImmediate:)` y `toggleMute()` en `MusicController.swift` (para Spotify, Apple Music, multimedia web por JS o volumen del sistema como fallback), junto con barras interactivas de progreso y volumen en `MediaPlayerView.swift`.
+- **Resultado**: `./build_app.sh` y `codesign --verify --deep --strict` exitosos; actualizado en `/Applications/SmartNotch.app` y relanzado.
