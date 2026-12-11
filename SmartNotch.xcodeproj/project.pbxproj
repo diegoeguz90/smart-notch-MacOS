@@ -1,0 +1,304 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* SmartNotchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* SmartNotchApp.swift */; };
+		A10000020000000000000002 /* NotchGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000002 /* NotchGeometry.swift */; };
+		A10000030000000000000003 /* NotchModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000003 /* NotchModule.swift */; };
+		A10000040000000000000004 /* NotchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000004 /* NotchViewModel.swift */; };
+		A10000050000000000000005 /* NotchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000005 /* NotchWindowController.swift */; };
+		A10000060000000000000006 /* CalendarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000060000000000000006 /* CalendarManager.swift */; };
+		A10000070000000000000007 /* MusicController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000007 /* MusicController.swift */; };
+		A10000080000000000000008 /* ShelfManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000080000000000000008 /* ShelfManager.swift */; };
+		A10000090000000000000009 /* TimerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000009 /* TimerManager.swift */; };
+		A10000100000000000000010 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000010 /* CalendarView.swift */; };
+		A10000110000000000000011 /* MediaPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000011 /* MediaPlayerView.swift */; };
+		A10000120000000000000012 /* NotchContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000120000000000000012 /* NotchContainerView.swift */; };
+		A10000130000000000000013 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000013 /* SettingsView.swift */; };
+		A10000140000000000000014 /* ShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000014 /* ShelfView.swift */; };
+		A10000150000000000000015 /* TimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000015 /* TimerView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B00000010000000000000001 /* SmartNotch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SmartNotch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000010000000000000001 /* SmartNotchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartNotchApp.swift; sourceTree = "<group>"; };
+		B10000020000000000000002 /* NotchGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchGeometry.swift; sourceTree = "<group>"; };
+		B10000030000000000000003 /* NotchModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchModule.swift; sourceTree = "<group>"; };
+		B10000040000000000000004 /* NotchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchViewModel.swift; sourceTree = "<group>"; };
+		B10000050000000000000005 /* NotchWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchWindowController.swift; sourceTree = "<group>"; };
+		B10000060000000000000006 /* CalendarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarManager.swift; sourceTree = "<group>"; };
+		B10000070000000000000007 /* MusicController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicController.swift; sourceTree = "<group>"; };
+		B10000080000000000000008 /* ShelfManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfManager.swift; sourceTree = "<group>"; };
+		B10000090000000000000009 /* TimerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerManager.swift; sourceTree = "<group>"; };
+		B10000100000000000000010 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+		B10000110000000000000011 /* MediaPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPlayerView.swift; sourceTree = "<group>"; };
+		B10000120000000000000012 /* NotchContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchContainerView.swift; sourceTree = "<group>"; };
+		B10000130000000000000013 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B10000140000000000000014 /* ShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfView.swift; sourceTree = "<group>"; };
+		B10000150000000000000015 /* TimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerView.swift; sourceTree = "<group>"; };
+		B10000160000000000000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000170000000000000017 /* SmartNotch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SmartNotch.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G00000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000010000000000000001 /* SmartNotch */,
+				G10000060000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000010000000000000001 /* SmartNotch */ = {
+			isa = PBXGroup;
+			children = (
+				B10000160000000000000016 /* Info.plist */,
+				B10000170000000000000017 /* SmartNotch.entitlements */,
+				G10000020000000000000002 /* App */,
+				G10000030000000000000003 /* Core */,
+				G10000040000000000000004 /* Managers */,
+				G10000050000000000000005 /* Views */,
+			);
+			path = SmartNotch;
+			sourceTree = "<group>";
+		};
+		G10000020000000000000002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* SmartNotchApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		G10000030000000000000003 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				B10000020000000000000002 /* NotchGeometry.swift */,
+				B10000030000000000000003 /* NotchModule.swift */,
+				B10000040000000000000004 /* NotchViewModel.swift */,
+				B10000050000000000000005 /* NotchWindowController.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		G10000040000000000000004 /* Managers */ = {
+			isa = PBXGroup;
+			children = (
+				B10000060000000000000006 /* CalendarManager.swift */,
+				B10000070000000000000007 /* MusicController.swift */,
+				B10000080000000000000008 /* ShelfManager.swift */,
+				B10000090000000000000009 /* TimerManager.swift */,
+			);
+			path = Managers;
+			sourceTree = "<group>";
+		};
+		G10000050000000000000005 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B10000100000000000000010 /* CalendarView.swift */,
+				B10000110000000000000011 /* MediaPlayerView.swift */,
+				B10000120000000000000012 /* NotchContainerView.swift */,
+				B10000130000000000000013 /* SettingsView.swift */,
+				B10000140000000000000014 /* ShelfView.swift */,
+				B10000150000000000000015 /* TimerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		G10000060000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B00000010000000000000001 /* SmartNotch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000010000000000000001 /* SmartNotch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000020000000000000002 /* Build configuration list for PBXNativeTarget "SmartNotch" */;
+			buildPhases = (
+				S10000010000000000000001 /* Sources */,
+				F10000010000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SmartNotch;
+			productName = SmartNotch;
+			productReference = B00000010000000000000001 /* SmartNotch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		P10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+			};
+			buildConfigurationList = C10000010000000000000001 /* Build configuration list for PBXProject "SmartNotch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = es;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				es,
+				en,
+				Base,
+			);
+			mainGroup = G00000010000000000000001;
+			productRefGroup = G10000060000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T10000010000000000000001 /* SmartNotch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* SmartNotchApp.swift in Sources */,
+				A10000020000000000000002 /* NotchGeometry.swift in Sources */,
+				A10000030000000000000003 /* NotchModule.swift in Sources */,
+				A10000040000000000000004 /* NotchViewModel.swift in Sources */,
+				A10000050000000000000005 /* NotchWindowController.swift in Sources */,
+				A10000060000000000000006 /* CalendarManager.swift in Sources */,
+				A10000070000000000000007 /* MusicController.swift in Sources */,
+				A10000080000000000000008 /* ShelfManager.swift in Sources */,
+				A10000090000000000000009 /* TimerManager.swift in Sources */,
+				A10000100000000000000010 /* CalendarView.swift in Sources */,
+				A10000110000000000000011 /* MediaPlayerView.swift in Sources */,
+				A10000120000000000000012 /* NotchContainerView.swift in Sources */,
+				A10000130000000000000013 /* SettingsView.swift in Sources */,
+				A10000140000000000000014 /* ShelfView.swift in Sources */,
+				A10000150000000000000015 /* TimerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D10000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D10000030000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SmartNotch/SmartNotch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SmartNotch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smartnotch.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D10000040000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SmartNotch/SmartNotch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SmartNotch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smartnotch.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C10000010000000000000001 /* Build configuration list for PBXProject "SmartNotch" */ = {
+			isa = XCBuildConfigurationList;
+			buildConfigurations = (
+				D10000010000000000000001 /* Debug */,
+				D10000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000020000000000000002 /* Build configuration list for PBXNativeTarget "SmartNotch" */ = {
+			isa = XCBuildConfigurationList;
+			buildConfigurations = (
+				D10000030000000000000003 /* Debug */,
+				D10000040000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = P10000010000000000000001 /* Project object */;
+}
