@@ -32,3 +32,4 @@ Registro cronológico de implementación, decisiones técnicas y compilaciones r
 ### 4. Documentación, Skills y Enlace a GitHub
 - Creación de `Agents.md`, `Logs.md`, carpeta `Skills/`, carpeta `Artefactos/` y `.gitignore`.
 - Inicialización de repositorio Git y enlace al remoto `https://github.com/diegoeguz90/smart-notch-MacOS.git`.
+- Adición de licencia abierta **MIT** (`LICENSE`).
