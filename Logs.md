@@ -85,3 +85,12 @@ Registro cronológico de implementación, decisiones técnicas y compilaciones r
 - **Integración de eventos**: `SmartNotchApp.swift` (`NotificationManager.shared.configure()`), `TimerManager.swift` (notificación al finalizar el temporizador) y `SystemMonitorManager.swift` (unificado sobre `NotificationManager.shared` para alertas y prueba del monitor).
 - **Empaquetado y proyecto**: Añadido `NSUserNotificationAlertStyle = banner` en `SmartNotch/Info.plist`, sincronización de `/Applications/SmartNotch.app` con `ditto` y `lsregister` en `build_app.sh`, actualización de `SmartNotch.xcodeproj/project.pbxproj` y `NotificationManagerTests.swift` en `Tests/SmartNotchTests/`.
 - **Resultado**: `./build_app.sh` exitoso (exit code 0) y `/Applications/SmartNotch.app` actualizado. (`swift test` requiere `Xcode.app` porque Command Line Tools no incluye `XCTest`).
+
+---
+
+## 2026-12-12 — Fix de Estado Play/Pause en YouTube Shorts
+
+### 12. Selección Precisa del `<video>` Activo en `MusicController`
+- **Causa**: En YouTube Shorts existen múltiples `<video>` precargados en el DOM; `document.querySelector('video,audio')` tomaba el primero en orden del DOM en lugar del Short activo/visible, provocando que `isPlaying` y la animación del ecualizador quedaran invertidos respecto al estado real.
+- **Solución**: Se añadió `pickActiveMediaJS` en `MusicController.swift`, que prioriza `ytd-reel-video-renderer[is-active] video` / `#shorts-player video` y, en su defecto, puntúa los elementos `<video,audio>` por reproducción activa, visibilidad en el viewport y duración válida. Aplicado en inspección, `playPause`, `previous`, `seek` y `setVolume`.
+- **Resultado**: `./build_app.sh` y `codesign --verify --deep --strict` exitosos; `/Applications/SmartNotch.app` actualizado y relanzado.

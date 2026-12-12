@@ -240,7 +240,7 @@ final class MusicController: ObservableObject {
         case .web:
             guard webJSAvailable else { return }
             let pos = String(format: "%.2f", clamped)
-            let js = "(function(){var v=document.querySelector('video,audio');if(v){v.currentTime=\(pos);return 'OK';}return 'NO';})()"
+            let js = "(function(){\(Self.pickActiveMediaJS)var v=pick();if(v){v.currentTime=\(pos);return 'OK';}return 'NO';})()"
             runWebJavaScript(js)
         case .none:
             break
@@ -267,7 +267,7 @@ final class MusicController: ObservableObject {
         case .web:
             if webJSAvailable {
                 let volStr = String(format: "%.2f", clamped)
-                let js = "(function(){var v=document.querySelector('video,audio');if(v){v.volume=\(volStr);v.muted=(\(volStr)==0);return 'OK';}return 'NO';})()"
+                let js = "(function(){\(Self.pickActiveMediaJS)var v=pick();if(v){v.volume=\(volStr);v.muted=(\(volStr)==0);return 'OK';}return 'NO';})()"
                 runWebJavaScript(js)
             } else {
                 runAppleScriptAsync("set volume output volume \(percent)")
@@ -487,6 +487,8 @@ final class MusicController: ObservableObject {
         }
     }
 
+    private nonisolated static let pickActiveMediaJS = "var pick=function(){var l=[].slice.call(document.querySelectorAll('video,audio'));if(!l.length)return null;var s=document.querySelector('ytd-reel-video-renderer[is-active] video,#shorts-player video');if(s&&(s.currentSrc||s.readyState>0))return s;var b=null,bs=-1,vw=window.innerWidth||0,vh=window.innerHeight||0;for(var i=0;i<l.length;i++){var v=l[i];if(!v.currentSrc&&!v.src&&v.readyState===0)continue;var r=v.getBoundingClientRect();var ix=Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0));var iy=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));var sc=(!v.paused&&!v.ended?100:0)+(ix*iy>0?50:0)+(v.duration>0?10:0);if(sc>bs){bs=sc;b=v;}}return b||l[0];};"
+
     private nonisolated static func urlMatchCondition() -> String {
         let allPatterns = supportedSites.flatMap(\.urlPatterns)
         return allPatterns.map { "u contains \"\($0)\"" }.joined(separator: " or ")
@@ -494,7 +496,7 @@ final class MusicController: ObservableObject {
 
     private nonisolated static func browserInspectScript(for browser: SupportedBrowser) -> String {
         let condition = urlMatchCondition()
-        let jsSnippet = "(function(){var v=document.querySelector('video,audio');var m=document.querySelector('meta[property=og:image]');var art=m?m.content:'';if(!v)return '';return (v.paused?'paused':'playing')+'|'+(isFinite(v.duration)?v.duration:0)+'|'+(isFinite(v.currentTime)?v.currentTime:0)+'|'+(v.muted?0:v.volume)+'|'+art;})()"
+        let jsSnippet = "(function(){\(pickActiveMediaJS)var v=pick();var m=document.querySelector('meta[property=og:image]');var art=m?m.content:'';if(!v)return '';return (v.paused?'paused':'playing')+'|'+(isFinite(v.duration)?v.duration:0)+'|'+(isFinite(v.currentTime)?v.currentTime:0)+'|'+(v.muted?0:v.volume)+'|'+art;})()"
 
         if browser.isChromium {
             return """
@@ -699,13 +701,13 @@ final class MusicController: ObservableObject {
         let mediaKey: Int32
         switch action {
         case .playPause:
-            jsCommand = "(function(){var v=document.querySelector('video,audio');if(!v)return 'NO';if(v.paused){v.play();}else{v.pause();}return 'OK';})()"
+            jsCommand = "(function(){\(Self.pickActiveMediaJS)var v=pick();if(!v)return 'NO';if(v.paused){v.play();}else{v.pause();}return 'OK';})()"
             mediaKey = 16 // NX_KEYTYPE_PLAY
         case .next:
             jsCommand = "(function(){var b=document.querySelector('.ytp-next-button,[data-testid=control-button-skip-forward]');if(b){b.click();return 'OK';}return 'NO';})()"
             mediaKey = 17 // NX_KEYTYPE_NEXT
         case .previous:
-            jsCommand = "(function(){var v=document.querySelector('video,audio');if(v&&v.currentTime>3){v.currentTime=0;return 'OK';}var b=document.querySelector('.ytp-prev-button,[data-testid=control-button-skip-back]');if(b){b.click();return 'OK';}history.back();return 'OK';})()"
+            jsCommand = "(function(){\(Self.pickActiveMediaJS)var v=pick();if(v&&v.currentTime>3){v.currentTime=0;return 'OK';}var b=document.querySelector('.ytp-prev-button,[data-testid=control-button-skip-back]');if(b){b.click();return 'OK';}history.back();return 'OK';})()"
             mediaKey = 18 // NX_KEYTYPE_PREVIOUS
         }
 
