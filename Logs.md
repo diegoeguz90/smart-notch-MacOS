@@ -94,3 +94,14 @@ Registro cronológico de implementación, decisiones técnicas y compilaciones r
 - **Causa**: En YouTube Shorts existen múltiples `<video>` precargados en el DOM; `document.querySelector('video,audio')` tomaba el primero en orden del DOM en lugar del Short activo/visible, provocando que `isPlaying` y la animación del ecualizador quedaran invertidos respecto al estado real.
 - **Solución**: Se añadió `pickActiveMediaJS` en `MusicController.swift`, que prioriza `ytd-reel-video-renderer[is-active] video` / `#shorts-player video` y, en su defecto, puntúa los elementos `<video,audio>` por reproducción activa, visibilidad en el viewport y duración válida. Aplicado en inspección, `playPause`, `previous`, `seek` y `setVolume`.
 - **Resultado**: `./build_app.sh` y `codesign --verify --deep --strict` exitosos; `/Applications/SmartNotch.app` actualizado y relanzado.
+
+---
+
+## 2026-12-12 — Enfoque Exclusivo en Apple Music y Spotify (Sin Navegadores)
+
+### 13. Retiro de Soporte Web en `MusicController` para Distribución Limpia
+- **Motivo**: El control y lectura de estado en navegadores (Safari, Chrome, Arc, Brave, Edge) mediante `NSAppleScript` exige que el usuario habilite manualmente *"Permitir JavaScript de eventos Apple"* en opciones de desarrollador, provocando falsos estados de reproducción y fallos en Play/Pause en instalaciones estándar.
+- **Solución**:
+  - `MusicController.swift`: Eliminado todo el soporte, *polling* y scripts de navegadores (`.web`, `SupportedBrowser`, `WebMediaSite`, `sendSystemMediaKey`), manteniendo exclusivamente **Apple Music** y **Spotify** vía `DistributedNotificationCenter` + `NSAppleScript`, junto con un observador ligero de cierre de app (`startAppWatcher`) y resincronización de respaldo.
+  - `MediaPlayerView.swift`: Eliminadas las referencias visuales y mensajes de reproducción en navegador.
+- **Resultado**: `./build_app.sh` y `codesign --verify --deep --strict` exitosos; `/Applications/SmartNotch.app` actualizado y relanzado.

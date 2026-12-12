@@ -12,7 +12,7 @@ struct MediaPlayerView: View {
     var body: some View {
         if music.hasTrack {
             HStack(spacing: 14) {
-                // Carátula del álbum o miniatura web
+                // Carátula del álbum
                 ZStack {
                     if let artwork = music.artwork {
                         Image(nsImage: artwork)
@@ -21,7 +21,7 @@ struct MediaPlayerView: View {
                     } else {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(Color.white.opacity(0.08))
-                        Image(systemName: music.source == .web ? "play.tv" : "music.note")
+                        Image(systemName: "music.note")
                             .font(.system(size: 24))
                             .foregroundStyle(.white.opacity(0.5))
                     }
@@ -114,8 +114,8 @@ struct MediaPlayerView: View {
                             .foregroundStyle(.white.opacity(0.45))
                         }
                     } else {
-                        Text("Reproducción en navegador")
-                            .font(.system(size: 10))
+                        Text("0:00 / 0:00")
+                            .font(.system(size: 10, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.45))
                     }
 
@@ -207,7 +207,7 @@ struct MediaPlayerView: View {
                 Text("Sin reproducción activa")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white.opacity(0.8))
-                Text("Reproduce algo en Apple Music, Spotify o tu navegador")
+                Text("Reproduce algo en Apple Music o Spotify")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.45))
             }
