@@ -23,8 +23,15 @@ let package = Package(
                 .linkedFramework("SwiftUI"),
                 .linkedFramework("EventKit"),
                 .linkedFramework("QuickLookThumbnailing"),
-                .linkedFramework("ServiceManagement")
+                .linkedFramework("ServiceManagement"),
+                .linkedFramework("UserNotifications"),
+                .linkedFramework("IOKit")
             ]
+        ),
+        .testTarget(
+            name: "SmartNotchTests",
+            dependencies: ["SmartNotch"],
+            path: "Tests/SmartNotchTests"
         )
     ]
 )

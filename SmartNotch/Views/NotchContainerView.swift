@@ -3,6 +3,7 @@ import SwiftUI
 /// Vista raíz de la Isla Dinámica: gestiona la transición colapsada ↔ expandida y los módulos.
 struct NotchContainerView: View {
     @ObservedObject var viewModel: NotchViewModel
+    @ObservedObject private var notificationManager = NotificationManager.shared
     let metrics: NotchMetrics
 
     private var currentSize: CGSize {
@@ -159,6 +160,10 @@ struct NotchContainerView: View {
             Circle()
                 .fill(Color.accentColor)
                 .frame(width: 6, height: 6)
+        } else if viewModel.isModuleEnabled(.system), viewModel.systemMonitor.hasActiveAlert {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.red)
         }
     }
 
@@ -178,7 +183,7 @@ struct NotchContainerView: View {
                                 Text(module.title)
                                     .font(.system(size: 11, weight: .medium))
                             }
-                            .padding(.horizontal, 9)
+                            .padding(.horizontal, 8)
                             .padding(.vertical, 5)
                             .background(
                                 Capsule(style: .continuous)
@@ -216,15 +221,28 @@ struct NotchContainerView: View {
                     MediaPlayerView(music: viewModel.musicController)
                 case .shelf:
                     ShelfView(shelf: viewModel.shelfManager, isDragTargeted: viewModel.isDragTargeted)
+                case .clipboard:
+                    ClipboardView(clipboard: viewModel.clipboardManager)
                 case .calendar:
                     CalendarView(calendar: viewModel.calendarManager)
                 case .timer:
                     TimerView(timer: viewModel.timerManager)
+                case .system:
+                    SystemMonitorView(monitor: viewModel.systemMonitor)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .overlay(alignment: .top) {
+            if let toast = notificationManager.currentToast {
+                ToastBannerView(item: toast) {
+                    notificationManager.dismissToast()
+                }
+                .padding(.top, metrics.hasPhysicalNotch ? 8 : 10)
+                .padding(.horizontal, 16)
+            }
         }
     }
 }

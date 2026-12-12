@@ -23,5 +23,12 @@ codesign --force --deep --sign - \
   --entitlements "SmartNotch/SmartNotch.entitlements" \
   "${APP_BUNDLE}"
 
+if [ -d "/Applications/${APP_NAME}.app" ]; then
+  echo "🔄 Actualizando /Applications/${APP_NAME}.app..."
+  rm -rf "/Applications/${APP_NAME}.app"
+  ditto "${APP_BUNDLE}" "/Applications/${APP_NAME}.app"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/${APP_NAME}.app" || true
+fi
+
 echo "✅ Listo: ${APP_BUNDLE}"
 echo "   Puedes ejecutarla con: open ${APP_BUNDLE}"

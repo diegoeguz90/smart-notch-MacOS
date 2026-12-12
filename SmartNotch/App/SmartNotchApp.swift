@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Mantener la app como agente de barra de menú (sin ícono en el Dock ni ventanas vacías).
         NSApp.setActivationPolicy(.accessory)
+        NotificationManager.shared.configure()
         windowController = NotchWindowController(viewModel: viewModel)
         setupStatusItemAndPopover()
     }

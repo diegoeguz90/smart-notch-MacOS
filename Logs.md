@@ -53,3 +53,35 @@ Registro cronológico de implementación, decisiones técnicas y compilaciones r
 - **Soporte multi-sitio**: Se amplió `MusicController.swift` a `.web` con detección unificada para YouTube, YouTube Music, Spotify Web, Twitch, SoundCloud, Netflix, Prime Video, Disney+, Max, Vimeo, Kick y Apple Music Web en Safari, Chrome, Arc, Brave y Edge, incluyendo extracción de miniaturas (`i.ytimg.com` / `og:image`).
 - **Progreso (seek) y Volumen**: Se añadieron `seek(to:)`, `setVolume(_:forceImmediate:)` y `toggleMute()` en `MusicController.swift` (para Spotify, Apple Music, multimedia web por JS o volumen del sistema como fallback), junto con barras interactivas de progreso y volumen en `MediaPlayerView.swift`.
 - **Resultado**: `./build_app.sh` y `codesign --verify --deep --strict` exitosos; actualizado en `/Applications/SmartNotch.app` y relanzado.
+
+---
+
+## 2026-12-12 — Módulo de Portapapeles Integrado
+
+### 9. Historial de Portapapeles (Texto e Imágenes)
+- **`ClipboardManager.swift`**: Monitoreo de `NSPasteboard.general` cada `0.5 s` con soporte para texto plano e imágenes (`.png`, `.tiff`, `NSImage`, y archivos de imagen), deduplicación automática, copia de vuelta al portapapeles con un clic, persistencia local en `Application Support/SmartNotch/ClipboardHistory` y límite configurable (`maxItems`, por defecto `5`, rango `1...50`).
+- **`ClipboardView.swift`**: Nueva pestaña **Portapapeles** en la isla (sin `@State` para compatibilidad con Command Line Tools) con vista previa de texto/miniatura de imagen, feedback visual al copiar (`Copiado`), eliminación individual y botón `Vaciar`.
+- **Integración**: Registrado en `NotchModuleID` (`.clipboard`), `NotchViewModel` (con migración automática de módulos habilitados), `NotchContainerView`, `NotchGeometry` (`defaultExpandedSize` ampliado a `524×202` para acomodar 5 pestañas), `SettingsView` (`Stepper` de memoria del portapapeles) y `SmartNotch.xcodeproj/project.pbxproj`.
+- **Resultado**: `./build_app.sh` exitoso (exit code 0).
+
+---
+
+## 2026-12-12 — Módulo de Monitor del Sistema
+
+### 10. Monitor de CPU, RAM/Swap, SSD, Temperatura y Alertas
+- **`SystemMonitorManager.swift`**: Muestreo periódico cada `2.0 s` en cola de fondo (`SystemSampler`) usando Mach (`host_processor_info`, `host_statistics64`), `sysctlbyname("vm.swapusage")`, `URLResourceValues` para SSD raíz `/` y sensores térmicos vía `IOHIDEventSystemClient` (`IOKit`) junto con `ProcessInfo.processInfo.thermalState`.
+- **Alertas de excesos**: Evaluación con muestras consecutivas y *cooldown* de `120 s` por métrica para evitar spam, con efectos de sonido (`NSSound` `"Sosumi"`/`"Basso"`), notificaciones nativas (`UNUserNotificationCenter`) e indicador visual en el ala lateral del notch colapsado. Umbrales y canales configurables y persistidos en `UserDefaults`.
+- **`SystemMonitorView.swift`**: Pestaña **Monitor** con tarjetas simples de CPU (incluye *sparkline*), RAM + Swap, SSD, pill de temperatura/estado térmico y panel integrado de configuración de umbrales y prueba de alerta (sin `@State` para compatibilidad con Command Line Tools).
+- **Integración**: Registrado en `NotchModuleID` (`.system`), `NotchViewModel` (con migración automática `smartnotch.systemModuleMigrated`), `NotchContainerView`, `NotchGeometry` (`defaultExpandedSize` ampliado a `572×206` para 6 pestañas), `Package.swift` (`UserNotifications`, `IOKit`) y `SmartNotch.xcodeproj/project.pbxproj`.
+- **Resultado**: `./build_app.sh` exitoso (exit code 0).
+
+---
+
+## 2026-12-12 — Sistema de Notificaciones Dual
+
+### 11. Notificaciones Nativas (`UNUserNotificationCenter`) + Toasts In-App (`ToastBannerView`)
+- **`NotificationManager.swift`**: Singleton `@MainActor` y `UNUserNotificationCenterDelegate` con guarda `isBundledApp`, solicitud de permisos `[.alert, .sound, .badge]`, presentación en primer plano (`[.banner, .list, .sound]`), historial en memoria limitado a `20` elementos, preferencia persistida (`smartnotch.systemNotificationsEnabled`), botón de prueba y acceso directo a Ajustes del Sistema.
+- **`ToastBannerView.swift`**: Banner flotante `.regularMaterial` integrado como overlay en `NotchContainerView` y `SettingsView`, más sección de notificaciones en `SettingsView` (toggle, prueba, limpieza e historial).
+- **Integración de eventos**: `SmartNotchApp.swift` (`NotificationManager.shared.configure()`), `TimerManager.swift` (notificación al finalizar el temporizador) y `SystemMonitorManager.swift` (unificado sobre `NotificationManager.shared` para alertas y prueba del monitor).
+- **Empaquetado y proyecto**: Añadido `NSUserNotificationAlertStyle = banner` en `SmartNotch/Info.plist`, sincronización de `/Applications/SmartNotch.app` con `ditto` y `lsregister` en `build_app.sh`, actualización de `SmartNotch.xcodeproj/project.pbxproj` y `NotificationManagerTests.swift` en `Tests/SmartNotchTests/`.
+- **Resultado**: `./build_app.sh` exitoso (exit code 0) y `/Applications/SmartNotch.app` actualizado. (`swift test` requiere `Xcode.app` porque Command Line Tools no incluye `XCTest`).

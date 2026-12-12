@@ -15,7 +15,7 @@ struct NotchMetrics: Equatable, Sendable {
     /// Tamaño del contenedor NSPanel en estado expandido (incluye margen para sombra difusa).
     let panelExpandedSize: CGSize
 
-    static let defaultExpandedSize = CGSize(width: 472, height: 196)
+    static let defaultExpandedSize = CGSize(width: 572, height: 206)
     static let shadowPadding: CGFloat = 24
 
     /// Tamaño visible de la isla en estado colapsado.

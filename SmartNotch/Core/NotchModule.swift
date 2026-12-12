@@ -4,8 +4,10 @@ import Foundation
 enum NotchModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
     case music
     case shelf
+    case clipboard
     case calendar
     case timer
+    case system
 
     var id: String { rawValue }
 
@@ -13,8 +15,10 @@ enum NotchModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .music: return "Música"
         case .shelf: return "Bandeja"
+        case .clipboard: return "Portapapeles"
         case .calendar: return "Agenda"
         case .timer: return "Timer"
+        case .system: return "Monitor"
         }
     }
 
@@ -22,8 +26,10 @@ enum NotchModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .music: return "music.note"
         case .shelf: return "tray.and.arrow.down.fill"
+        case .clipboard: return "doc.on.clipboard"
         case .calendar: return "calendar"
         case .timer: return "timer"
+        case .system: return "cpu"
         }
     }
 }

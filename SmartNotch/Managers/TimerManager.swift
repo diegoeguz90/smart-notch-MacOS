@@ -83,6 +83,12 @@ final class TimerManager: ObservableObject {
             stopTimer()
             isFinished = true
             NSSound(named: NSSound.Name("Glass"))?.play()
+            let mins = max(1, totalSeconds / 60)
+            NotificationManager.shared.notify(
+                title: "Temporizador finalizado",
+                message: "El temporizador de \(mins) min ha terminado.",
+                kind: .success
+            )
             onTimerCompleted?()
         }
     }

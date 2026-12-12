@@ -23,6 +23,12 @@
 		A10000140000000000000014 /* ShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000014 /* ShelfView.swift */; };
 		A10000150000000000000015 /* TimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000015 /* TimerView.swift */; };
 		A10000160000000000000016 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000160000000000000016 /* main.swift */; };
+		A10000170000000000000017 /* ClipboardManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000180000000000000018 /* ClipboardManager.swift */; };
+		A10000180000000000000018 /* ClipboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000190000000000000019 /* ClipboardView.swift */; };
+		A10000190000000000000019 /* SystemMonitorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001A000000000000001A /* SystemMonitorManager.swift */; };
+		A100001A000000000000001A /* SystemMonitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001B000000000000001B /* SystemMonitorView.swift */; };
+		A100001B000000000000001B /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001C000000000000001C /* NotificationManager.swift */; };
+		A100001C000000000000001C /* ToastBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001D000000000000001D /* ToastBannerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +51,12 @@
 		B10000150000000000000015 /* TimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerView.swift; sourceTree = "<group>"; };
 		B10000160000000000000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B10000170000000000000017 /* SmartNotch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SmartNotch.entitlements; sourceTree = "<group>"; };
+		B10000180000000000000018 /* ClipboardManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardManager.swift; sourceTree = "<group>"; };
+		B10000190000000000000019 /* ClipboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardView.swift; sourceTree = "<group>"; };
+		B100001A000000000000001A /* SystemMonitorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemMonitorManager.swift; sourceTree = "<group>"; };
+		B100001B000000000000001B /* SystemMonitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemMonitorView.swift; sourceTree = "<group>"; };
+		B100001C000000000000001C /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		B100001D000000000000001D /* ToastBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastBannerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -106,6 +118,9 @@
 				B10000070000000000000007 /* MusicController.swift */,
 				B10000080000000000000008 /* ShelfManager.swift */,
 				B10000090000000000000009 /* TimerManager.swift */,
+				B10000180000000000000018 /* ClipboardManager.swift */,
+				B100001A000000000000001A /* SystemMonitorManager.swift */,
+				B100001C000000000000001C /* NotificationManager.swift */,
 			);
 			path = Managers;
 			sourceTree = "<group>";
@@ -119,6 +134,9 @@
 				B10000130000000000000013 /* SettingsView.swift */,
 				B10000140000000000000014 /* ShelfView.swift */,
 				B10000150000000000000015 /* TimerView.swift */,
+				B10000190000000000000019 /* ClipboardView.swift */,
+				B100001B000000000000001B /* SystemMonitorView.swift */,
+				B100001D000000000000001D /* ToastBannerView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -200,6 +218,12 @@
 				A10000130000000000000013 /* SettingsView.swift in Sources */,
 				A10000140000000000000014 /* ShelfView.swift in Sources */,
 				A10000150000000000000015 /* TimerView.swift in Sources */,
+				A10000170000000000000017 /* ClipboardManager.swift in Sources */,
+				A10000180000000000000018 /* ClipboardView.swift in Sources */,
+				A10000190000000000000019 /* SystemMonitorManager.swift in Sources */,
+				A100001A000000000000001A /* SystemMonitorView.swift in Sources */,
+				A100001B000000000000001B /* NotificationManager.swift in Sources */,
+				A100001C000000000000001C /* ToastBannerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

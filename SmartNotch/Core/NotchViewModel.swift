@@ -16,8 +16,10 @@ final class NotchViewModel: ObservableObject {
     // MARK: - Módulos
     let musicController = MusicController()
     let shelfManager = ShelfManager()
+    let clipboardManager = ClipboardManager()
     let calendarManager = CalendarManager()
     let timerManager = TimerManager()
+    let systemMonitor = SystemMonitorManager()
 
     // MARK: - Preferencias persistentes
     @Published var enabledModules: Set<NotchModuleID> {
@@ -47,16 +49,28 @@ final class NotchViewModel: ObservableObject {
 
     private enum Keys {
         static let enabledModules = "smartnotch.enabledModules"
+        static let clipboardMigrated = "smartnotch.clipboardModuleMigrated"
+        static let systemMigrated = "smartnotch.systemModuleMigrated"
         static let screenDisplayMode = "smartnotch.screenDisplayMode"
         static let hoverDelay = "smartnotch.hoverDelay"
     }
 
     init() {
         if let rawModules = UserDefaults.standard.array(forKey: Keys.enabledModules) as? [String] {
-            let decoded = Set(rawModules.compactMap(NotchModuleID.init(rawValue:)))
+            var decoded = Set(rawModules.compactMap(NotchModuleID.init(rawValue:)))
+            if !UserDefaults.standard.bool(forKey: Keys.clipboardMigrated) {
+                decoded.insert(.clipboard)
+                UserDefaults.standard.set(true, forKey: Keys.clipboardMigrated)
+            }
+            if !UserDefaults.standard.bool(forKey: Keys.systemMigrated) {
+                decoded.insert(.system)
+                UserDefaults.standard.set(true, forKey: Keys.systemMigrated)
+            }
             self.enabledModules = decoded.isEmpty ? Set(NotchModuleID.allCases) : decoded
         } else {
             self.enabledModules = Set(NotchModuleID.allCases)
+            UserDefaults.standard.set(true, forKey: Keys.clipboardMigrated)
+            UserDefaults.standard.set(true, forKey: Keys.systemMigrated)
         }
 
         if let rawMode = UserDefaults.standard.string(forKey: Keys.screenDisplayMode),
@@ -88,7 +102,15 @@ final class NotchViewModel: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
+        clipboardManager.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
         calendarManager.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        systemMonitor.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
@@ -125,7 +147,8 @@ final class NotchViewModel: ObservableObject {
         let musicWing = isModuleEnabled(.music) && musicController.hasTrack
         let timerWing = isModuleEnabled(.timer) && (timerManager.isRunning || timerManager.isFinished)
         let shelfWing = isModuleEnabled(.shelf) && !shelfManager.items.isEmpty
-        return musicWing || timerWing || shelfWing
+        let systemWing = isModuleEnabled(.system) && systemMonitor.hasActiveAlert
+        return musicWing || timerWing || shelfWing || systemWing
     }
 
     // MARK: - Acciones de expansión
