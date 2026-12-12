@@ -189,26 +189,17 @@ struct SettingsView: View {
         }
         .padding(14)
         .frame(width: 320)
-        .overlay(alignment: .top) {
-            if let toast = notificationManager.currentToast {
-                ToastBannerView(item: toast) {
-                    notificationManager.dismissToast()
-                }
-                .padding(.top, 8)
-                .padding(.horizontal, 10)
-            }
-        }
     }
 
     private var notificationsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: notificationBellSymbol)
-                    .font(.system(size: 11.5, weight: .semibold))
+            HStack(spacing: 8) {
+                Image(systemName: notificationManager.isSystemNotificationsEnabled ? "bell.badge" : "bell.slash")
+                    .font(.system(size: 12))
                     .foregroundStyle(notificationManager.isSystemNotificationsEnabled ? Color.accentColor : .secondary)
-                Text("Notificaciones")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .frame(width: 16)
+                Text("Notificaciones de macOS")
+                    .font(.system(size: 12))
 
                 Spacer()
 
@@ -218,26 +209,8 @@ struct SettingsView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
 
-                if !notificationManager.recentNotifications.isEmpty {
-                    Button("Limpiar") {
-                        notificationManager.clearHistory()
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                }
-            }
-
-            HStack(spacing: 8) {
-                Image(systemName: "bell.badge")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 16)
-                Text("Notificaciones del sistema")
-                    .font(.system(size: 12))
-                Spacer()
                 Toggle(
-                    "Notificaciones del sistema",
+                    "Notificaciones de macOS",
                     isOn: $notificationManager.isSystemNotificationsEnabled
                 )
                 .toggleStyle(.switch)
@@ -261,55 +234,6 @@ struct SettingsView: View {
                     .font(.system(size: 10.5, weight: .medium))
                 }
             }
-
-            if notificationManager.recentNotifications.isEmpty {
-                Text("Sin notificaciones recientes.")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 5) {
-                        ForEach(notificationManager.recentNotifications) { item in
-                            HStack(alignment: .top, spacing: 6) {
-                                Image(systemName: item.kind.systemImage)
-                                    .font(.system(size: 10.5))
-                                    .foregroundStyle(item.kind.accentColor)
-                                    .padding(.top, 1)
-
-                                VStack(alignment: .leading, spacing: 1) {
-                                    HStack {
-                                        Text(item.title)
-                                            .font(.system(size: 10.5, weight: .semibold))
-                                            .lineLimit(1)
-                                        Spacer()
-                                        Text(item.timestamp, style: .time)
-                                            .font(.system(size: 9.5))
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                    Text(item.message)
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(2)
-                                }
-                            }
-                            .padding(.vertical, 3)
-                            .padding(.horizontal, 6)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(Color.primary.opacity(0.04))
-                            )
-                        }
-                    }
-                }
-                .frame(maxHeight: 104)
-            }
         }
-    }
-
-    private var notificationBellSymbol: String {
-        if !notificationManager.isSystemNotificationsEnabled {
-            return "bell.slash"
-        }
-        return notificationManager.recentNotifications.isEmpty ? "bell" : "bell.badge"
     }
 }

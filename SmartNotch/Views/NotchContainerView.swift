@@ -3,7 +3,6 @@ import SwiftUI
 /// Vista raíz de la Isla Dinámica: gestiona la transición colapsada ↔ expandida y los módulos.
 struct NotchContainerView: View {
     @ObservedObject var viewModel: NotchViewModel
-    @ObservedObject private var notificationManager = NotificationManager.shared
     let metrics: NotchMetrics
 
     private var currentSize: CGSize {
@@ -234,15 +233,6 @@ struct NotchContainerView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .overlay(alignment: .top) {
-            if let toast = notificationManager.currentToast {
-                ToastBannerView(item: toast) {
-                    notificationManager.dismissToast()
-                }
-                .padding(.top, metrics.hasPhysicalNotch ? 8 : 10)
-                .padding(.horizontal, 16)
-            }
         }
     }
 }

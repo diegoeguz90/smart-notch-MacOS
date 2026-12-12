@@ -86,8 +86,7 @@ final class TimerManager: ObservableObject {
             let mins = max(1, totalSeconds / 60)
             NotificationManager.shared.notify(
                 title: "Temporizador finalizado",
-                message: "El temporizador de \(mins) min ha terminado.",
-                kind: .success
+                message: "El temporizador de \(mins) min ha terminado."
             )
             onTimerCompleted?()
         }

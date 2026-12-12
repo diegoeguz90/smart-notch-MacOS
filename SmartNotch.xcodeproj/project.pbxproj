@@ -28,7 +28,6 @@
 		A10000190000000000000019 /* SystemMonitorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001A000000000000001A /* SystemMonitorManager.swift */; };
 		A100001A000000000000001A /* SystemMonitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001B000000000000001B /* SystemMonitorView.swift */; };
 		A100001B000000000000001B /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001C000000000000001C /* NotificationManager.swift */; };
-		A100001C000000000000001C /* ToastBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001D000000000000001D /* ToastBannerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -56,7 +55,6 @@
 		B100001A000000000000001A /* SystemMonitorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemMonitorManager.swift; sourceTree = "<group>"; };
 		B100001B000000000000001B /* SystemMonitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemMonitorView.swift; sourceTree = "<group>"; };
 		B100001C000000000000001C /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
-		B100001D000000000000001D /* ToastBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastBannerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -136,7 +134,6 @@
 				B10000150000000000000015 /* TimerView.swift */,
 				B10000190000000000000019 /* ClipboardView.swift */,
 				B100001B000000000000001B /* SystemMonitorView.swift */,
-				B100001D000000000000001D /* ToastBannerView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -223,7 +220,6 @@
 				A10000190000000000000019 /* SystemMonitorManager.swift in Sources */,
 				A100001A000000000000001A /* SystemMonitorView.swift in Sources */,
 				A100001B000000000000001B /* NotificationManager.swift in Sources */,
-				A100001C000000000000001C /* ToastBannerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

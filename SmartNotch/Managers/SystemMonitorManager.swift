@@ -173,7 +173,6 @@ final class SystemMonitorManager: ObservableObject {
         NotificationManager.shared.notify(
             title: "SmartNotch · Monitor",
             message: message,
-            kind: .info,
             sendSystemNotification: notificationsEnabled
         )
     }
@@ -274,7 +273,6 @@ final class SystemMonitorManager: ObservableObject {
             NotificationManager.shared.notify(
                 title: "SmartNotch · \(kind.title)",
                 message: detail,
-                kind: .warning,
                 sendSystemNotification: notificationsEnabled
             )
         } else {

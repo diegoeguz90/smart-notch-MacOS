@@ -79,9 +79,9 @@ Registro cronológico de implementación, decisiones técnicas y compilaciones r
 
 ## 2026-12-12 — Sistema de Notificaciones Dual
 
-### 11. Notificaciones Nativas (`UNUserNotificationCenter`) + Toasts In-App (`ToastBannerView`)
-- **`NotificationManager.swift`**: Singleton `@MainActor` y `UNUserNotificationCenterDelegate` con guarda `isBundledApp`, solicitud de permisos `[.alert, .sound, .badge]`, presentación en primer plano (`[.banner, .list, .sound]`), historial en memoria limitado a `20` elementos, preferencia persistida (`smartnotch.systemNotificationsEnabled`), botón de prueba y acceso directo a Ajustes del Sistema.
-- **`ToastBannerView.swift`**: Banner flotante `.regularMaterial` integrado como overlay en `NotchContainerView` y `SettingsView`, más sección de notificaciones en `SettingsView` (toggle, prueba, limpieza e historial).
+### 11. Notificaciones Nativas de macOS (`UNUserNotificationCenter`)
+- **`NotificationManager.swift`**: Singleton `@MainActor` y `UNUserNotificationCenterDelegate` con guarda `isBundledApp`, solicitud de permisos `[.alert, .sound, .badge]`, presentación en primer plano (`[.banner, .list, .sound]`), preferencia persistida (`smartnotch.systemNotificationsEnabled`), botón de prueba y acceso directo a Ajustes del Sistema (sin banners ni historial in-app).
+- **`SettingsView.swift`**: Sección compacta de notificaciones de macOS (interruptor, botón `Test` y enlace a Ajustes si el permiso fue denegado).
 - **Integración de eventos**: `SmartNotchApp.swift` (`NotificationManager.shared.configure()`), `TimerManager.swift` (notificación al finalizar el temporizador) y `SystemMonitorManager.swift` (unificado sobre `NotificationManager.shared` para alertas y prueba del monitor).
 - **Empaquetado y proyecto**: Añadido `NSUserNotificationAlertStyle = banner` en `SmartNotch/Info.plist`, sincronización de `/Applications/SmartNotch.app` con `ditto` y `lsregister` en `build_app.sh`, actualización de `SmartNotch.xcodeproj/project.pbxproj` y `NotificationManagerTests.swift` en `Tests/SmartNotchTests/`.
 - **Resultado**: `./build_app.sh` exitoso (exit code 0) y `/Applications/SmartNotch.app` actualizado. (`swift test` requiere `Xcode.app` porque Command Line Tools no incluye `XCTest`).
